@@ -1,7 +1,7 @@
 import { unstable_cacheLife as cacheLife, unstable_cacheTag as cacheTag } from 'next/cache';
 import { TAGS } from '@/lib/constants';
 import {
-  getCollections as getShopifyCollections,
+  getShopifyCollections,
   getProducts as getShopifyProducts,
   getCollectionProducts as getShopifyCollectionProducts,
   getProduct as getShopifyProduct,
@@ -114,7 +114,7 @@ function adaptShopifyProduct(shopifyProduct: ShopifyProduct): Product {
 export async function getCollections(): Promise<Collection[]> {
   'use cache';
   cacheTag(TAGS.collections);
-  cacheLife(5); // 5 minutes
+  cacheLife({ stale: 300, revalidate: 600 }); // 5 minutes stale, 10 minutes revalidate
   try {
     const shopifyCollections = await getShopifyCollections();
     return shopifyCollections.map(adaptShopifyCollection);
@@ -127,7 +127,7 @@ export async function getCollections(): Promise<Collection[]> {
 export async function getCollection(handle: string): Promise<Collection | null> {
   'use cache';
   cacheTag(TAGS.collections);
-  cacheLife(5); // 5 minutes
+  cacheLife({ stale: 300, revalidate: 600 }); // 5 minutes stale, 10 minutes revalidate
   try {
     const collections = await getShopifyCollections();
     const collection = collections.find(c => c.handle === handle);
@@ -141,7 +141,7 @@ export async function getCollection(handle: string): Promise<Collection | null> 
 export async function getProduct(handle: string): Promise<Product | null> {
   'use cache';
   cacheTag(TAGS.products);
-  cacheLife(5); // 5 minutes
+  cacheLife({ stale: 300, revalidate: 600 }); // 5 minutes stale, 10 minutes revalidate
   try {
     const shopifyProduct = await getShopifyProduct(handle);
     return shopifyProduct ? adaptShopifyProduct(shopifyProduct) : null;
@@ -159,7 +159,7 @@ export async function getProducts(params: {
 }): Promise<Product[]> {
   'use cache';
   cacheTag(TAGS.products);
-  cacheLife(5); // 5 minutes
+  cacheLife({ stale: 300, revalidate: 600 }); // 5 minutes stale, 10 minutes revalidate
   try {
     const shopifyProducts = await getShopifyProducts({ limit: params.limit, sortKey: params.sortKey, reverse: params.reverse });
     return shopifyProducts.map(adaptShopifyProduct);
@@ -177,8 +177,8 @@ export async function getCollectionProducts(params: {
   query?: string;
 }): Promise<Product[]> {
   'use cache';
-  cacheTag(TAGS.collectionProducts);
-  cacheLife(5); // 5 minutes
+  cacheTag(TAGS.collections);
+  cacheLife({ stale: 300, revalidate: 600 }); // 5 minutes stale, 10 minutes revalidate
   try {
     const shopifyProducts = await getShopifyCollectionProducts({ collection: params.collection, limit: params.limit, sortKey: params.sortKey, reverse: params.reverse });
     return shopifyProducts.map(adaptShopifyProduct);
