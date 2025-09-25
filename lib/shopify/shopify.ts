@@ -1,3 +1,85 @@
+import { DEFAULT_PAGE_SIZE, DEFAULT_SORT_KEY } from './constants';
+import { mapSortKeys } from './utils';
+import type { ShopifyProduct, ShopifyCollection, ShopifyCart, ProductSortKey, ProductCollectionSortKey } from './types';
+
+// Mock collections for local development
+const mockCollections: ShopifyCollection[] = [
+  {
+    id: 'mock-collection-1',
+    handle: 'featured',
+    title: 'Featured Products',
+    description: 'Our most popular items'
+    // removed: updatedAt: new Date().toISOString()
+  },
+  {
+    id: 'mock-collection-2', 
+    handle: 'new-arrivals',
+    title: 'New Arrivals',
+    description: 'Latest products in our store'
+    // removed: updatedAt: new Date().toISOString()
+  }
+];
+
+// GraphQL fetch function
+async function shopifyFetch<T>({
+  query,
+  variables = {},
+}: {
+  query: string;
+  variables?: Record<string, any>;
+}): Promise<{ data: T }> {
+  const endpoint = `https://${process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN}/api/2024-01/graphql.json`;
+  const token = process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN;
+
+  if (!process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN || !token) {
+    throw new Error('Shopify configuration missing');
+  }
+
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Shopify-Storefront-Access-Token': token,
+    },
+    body: JSON.stringify({ query, variables }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Shopify API error: ${response.status}`);
+  }
+
+  const result = await response.json();
+  
+  if (result.errors) {
+    throw new Error(`GraphQL errors: ${JSON.stringify(result.errors)}`);
+  }
+
+  return result;
+}
+
+// Missing function that's causing the error
+export async function getShopifyCollections(): Promise<ShopifyCollection[]> {
+  // Return mock data since Shopify keys are commented out
+  return mockCollections;
+}
+
+// Cart functions (placeholders)
+export async function createCart(): Promise<any> {
+  return { id: 'mock-cart', lines: [] };
+}
+
+export async function addCartLines(): Promise<any> {
+  return { id: 'mock-cart', lines: [] };
+}
+
+export async function updateCartLines(): Promise<any> {
+  return { id: 'mock-cart', lines: [] };
+}
+
+export async function removeCartLines(): Promise<any> {
+  return { id: 'mock-cart', lines: [] };
+}
+
 // In getProducts
 export async function getProducts({
   first = DEFAULT_PAGE_SIZE,
@@ -18,7 +100,7 @@ export async function getProducts({
             title
             handle
             description
-            images(first: 5) { edges { node { url altText thumbhash } } }
+            images(first: 5) { edges { node { url altText } } }
             priceRange { minVariantPrice { amount currencyCode } }
           }
         }
@@ -41,7 +123,7 @@ export async function getProduct(handle: string): Promise<ShopifyProduct | null>
         title
         handle
         description
-        images(first: 10) { edges { node { url altText thumbhash } } }
+        images(first: 10) { edges { node { url altText } } }
         priceRange { minVariantPrice { amount currencyCode } }
         variants(first: 10) {
           edges {
@@ -87,7 +169,7 @@ export async function getCollectionProducts({
               title
               handle
               description
-              images(first: 5) { edges { node { url altText thumbhash } } }
+              images(first: 5) { edges { node { url altText } } }
               priceRange { minVariantPrice { amount currencyCode } }
               variants(first: 10) {
                 edges { node { id title price { amount currencyCode } availableForSale } }
@@ -136,7 +218,7 @@ export async function getCart(cartId: string): Promise<ShopifyCart | null> {
                     title
                     handle
                     images(first: 1) {
-                      edges { node { url altText thumbhash } }
+                      edges { node { url altText } }
                     }
                   }
                 }
